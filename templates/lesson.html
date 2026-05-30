@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LearnLoop — Day {{ day }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --aqua:#00ffe0; --text:#e0fff8; --muted:rgba(180,255,240,0.5); --line:rgba(0,255,224,0.12); }
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; cursor:none; }
+    body { font-family:'DM Sans',sans-serif; background:#000; color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+    /* CURSOR */
+    .cur-dot,.cur-ring { position:fixed; top:0; left:0; border-radius:50%; pointer-events:none; z-index:9999; transform:translate(-50%,-50%); }
+    .cur-dot { width:7px; height:7px; background:var(--aqua); box-shadow:0 0 12px var(--aqua),0 0 30px var(--aqua); }
+    .cur-ring { width:38px; height:38px; border:1.5px solid rgba(0,255,224,0.5); transition:width .3s,height .3s; }
+    .cur-ring.hover { width:58px; height:58px; border-color:var(--aqua); }
+
+    /* BG */
+    .bg { position:fixed; inset:0; z-index:-1; overflow:hidden; }
+    .blob { position:absolute; border-radius:50%; filter:blur(80px); opacity:0.45; }
+    .blob1 { width:400px; height:400px; background:radial-gradient(circle,rgba(0,255,224,0.5),transparent 70%); top:-100px; left:-100px; animation:d1 12s ease-in-out infinite alternate; }
+    .blob2 { width:300px; height:300px; background:radial-gradient(circle,rgba(0,80,255,0.4),transparent 70%); bottom:-80px; right:-80px; animation:d2 10s ease-in-out infinite alternate; }
+    @keyframes d1{to{transform:translate(40px,50px) scale(1.1)}}
+    @keyframes d2{to{transform:translate(-30px,-40px) scale(1.15)}}
+
+    /* HEADER */
+    header { position:fixed; top:0; left:0; right:0; z-index:100; display:flex; justify-content:space-between; align-items:center; padding:14px 32px; background:rgba(0,0,0,0.85); backdrop-filter:blur(20px); border-bottom:1px solid var(--line); }
+    .logo { font-family:'Syne',sans-serif; font-size:1.1rem; font-weight:800; }
+    .logo span { color:var(--aqua); }
+    .day-pill { background:rgba(0,255,224,0.08); border:1px solid rgba(0,255,224,0.2); border-radius:999px; padding:5px 14px; font-size:0.75rem; font-weight:700; color:var(--aqua); }
+
+    /* MAIN LAYOUT */
+    .lesson-wrap { max-width:720px; margin:0 auto; padding:90px 20px 140px; }
+
+    /* MASCOT */
+    .mascot-row { display:flex; align-items:flex-end; gap:16px; margin-bottom:8px; }
+    .mascot-row.right { flex-direction:row-reverse; }
+    .mascot { width:70px; height:70px; flex-shrink:0; position:relative; }
+    .mascot svg { width:100%; height:100%; }
+
+    /* SPEECH BUBBLE */
+    .speech { position:relative; max-width:78%; }
+    .bubble { padding:16px 20px; border-radius:20px; font-size:1rem; line-height:1.75; position:relative; border:1px solid rgba(0,255,224,0.12); background:rgba(0,255,224,0.05); }
+    .bubble.left { border-top-left-radius:4px; }
+    .bubble.right { border-top-right-radius:4px; background:rgba(0,255,224,0.1); border-color:rgba(0,255,224,0.2); }
+    .bubble.highlight { background:linear-gradient(135deg,rgba(0,255,224,0.09),rgba(0,80,255,0.07)); border-color:rgba(0,255,224,0.22); }
+    .bubble.big { text-align:center; padding:28px; }
+    .big-num { font-family:'Syne',sans-serif; font-size:3.5rem; font-weight:800; color:var(--aqua); text-shadow:0 0 30px rgba(0,255,224,0.5); display:block; line-height:1; }
+    .big-sub { font-size:0.82rem; color:var(--muted); margin-top:6px; }
+
+    /* VISUAL STRIP */
+    .vis-strip { display:flex; border-radius:16px; overflow:hidden; border:1px solid var(--line); margin:4px 0; }
+    .vis-item { flex:1; padding:18px 12px; text-align:center; background:rgba(0,255,224,0.03); border-right:1px solid var(--line); transition:.25s; }
+    .vis-item:last-child { border-right:none; }
+    .vis-item:hover { background:rgba(0,255,224,0.08); }
+    .vis-ico { font-size:26px; margin-bottom:6px; }
+    .vis-lbl { font-size:0.7rem; font-weight:700; color:var(--aqua); text-transform:uppercase; letter-spacing:.08em; margin-bottom:3px; }
+    .vis-txt { font-size:0.75rem; color:var(--muted); line-height:1.4; }
+
+    /* PROGRESS */
+    .prog-wrap { margin:4px 0 2px; }
+    .prog-label { font-size:0.75rem; color:var(--muted); margin-bottom:6px; }
+    .prog-bar { height:5px; background:rgba(0,255,224,0.1); border-radius:3px; overflow:hidden; }
+    .prog-fill { height:100%; background:var(--aqua); border-radius:3px; box-shadow:0 0 8px var(--aqua); transition:width 1.2s ease; }
+
+    /* CHOICES */
+    .choices-wrap { display:flex; gap:10px; flex-wrap:wrap; padding:4px 0; }
+    .choice { padding:11px 22px; border-radius:999px; background:transparent; border:1.5px solid rgba(0,255,224,0.3); color:var(--aqua); font-family:'DM Sans',sans-serif; font-size:0.9rem; font-weight:600; cursor:none; transition:.2s; }
+    .choice:hover { background:rgba(0,255,224,0.1); border-color:var(--aqua); transform:translateY(-2px); box-shadow:0 0 16px rgba(0,255,224,0.15); }
+    .choice:disabled { opacity:0.35; transform:none; }
+    .choice.picked { background:rgba(0,255,224,0.15); border-color:var(--aqua); }
+
+    /* TYPING */
+    .typing-bubble { display:inline-flex; align-items:center; gap:5px; padding:14px 18px; background:rgba(0,255,224,0.05); border:1px solid var(--line); border-radius:20px; border-top-left-radius:4px; }
+    .typing-bubble span { width:7px; height:7px; border-radius:50%; background:var(--aqua); opacity:0.4; animation:tb 1.2s infinite; }
+    .typing-bubble span:nth-child(2){animation-delay:.2s}
+    .typing-bubble span:nth-child(3){animation-delay:.4s}
+    @keyframes tb{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:1;transform:scale(1.3)}}
+
+    /* ROW SPACING */
+    .msg-row { margin-bottom:20px; opacity:0; transform:translateY(16px); transition:opacity .5s ease,transform .5s ease; }
+    .msg-row.show { opacity:1; transform:translateY(0); }
+
+    /* FOOTER */
+    .footer-bar { position:fixed; bottom:0; left:0; right:0; z-index:100; padding:16px 32px; background:rgba(0,0,0,0.92); backdrop-filter:blur(20px); border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+    .f-hint { font-size:0.8rem; color:var(--muted); }
+    .f-btn { padding:11px 26px; background:var(--aqua); color:#000; border:none; border-radius:999px; font-family:'DM Sans',sans-serif; font-size:0.9rem; font-weight:700; cursor:none; transition:.2s; text-decoration:none; display:none; box-shadow:0 0 20px rgba(0,255,224,0.3); }
+    .f-btn:hover { transform:translateY(-2px); box-shadow:0 0 40px rgba(0,255,224,0.5); }
+    .f-btn.show { display:inline-block; }
+  </style>
+</head>
+<body>
+<div class="cur-dot" id="curDot"></div>
+<div class="cur-ring" id="curRing"></div>
+<div class="bg"><div class="blob blob1"></div><div class="blob blob2"></div></div>
+
+<header>
+  <div class="logo">Learn<span>Loop</span></div>
+  <div class="day-pill">Day {{ day }} of {{ user[2] }}</div>
+</header>
+
+<div class="lesson-wrap" id="chat"></div>
+
+<div class="footer-bar">
+  <div class="f-hint" id="fhint">Your lesson is loading...</div>
+  {% if day < user[2] %}
+  <a href="/next_lesson/{{ user[0] }}/{{ day }}" class="f-btn" id="fBtn">Day {{ day+1 }} tomorrow →</a>
+  {% else %}
+  <a href="/" class="f-btn" id="fBtn">🎉 You finished!</a>
+  {% endif %}
+</div>
+
+<!-- MASCOT SVGS -->
+<svg style="display:none">
+  <defs>
+    <!-- NORMAL -->
+    <g id="face-normal">
+      <circle cx="35" cy="35" r="30" fill="#00ffe0" opacity="0.15"/>
+      <circle cx="35" cy="35" r="28" fill="none" stroke="#00ffe0" stroke-width="2"/>
+      <circle cx="26" cy="30" r="4" fill="#00ffe0"/>
+      <circle cx="44" cy="30" r="4" fill="#00ffe0"/>
+      <path d="M24 42 Q35 52 46 42" stroke="#00ffe0" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </g>
+    <!-- WINK -->
+    <g id="face-wink">
+      <circle cx="35" cy="35" r="30" fill="#00ffe0" opacity="0.15"/>
+      <circle cx="35" cy="35" r="28" fill="none" stroke="#00ffe0" stroke-width="2"/>
+      <circle cx="26" cy="30" r="4" fill="#00ffe0"/>
+      <path d="M40 28 Q44 32 48 28" stroke="#00ffe0" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M24 42 Q35 52 46 42" stroke="#00ffe0" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </g>
+    <!-- HAPPY -->
+    <g id="face-happy">
+      <circle cx="35" cy="35" r="30" fill="#00ffe0" opacity="0.2"/>
+      <circle cx="35" cy="35" r="28" fill="none" stroke="#00ffe0" stroke-width="2.5"/>
+      <circle cx="26" cy="29" r="5" fill="#00ffe0"/>
+      <circle cx="44" cy="29" r="5" fill="#00ffe0"/>
+      <path d="M22 40 Q35 56 48 40" stroke="#00ffe0" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="26" cy="29" r="2" fill="#000"/>
+      <circle cx="44" cy="29" r="2" fill="#000"/>
+    </g>
+    <!-- THINK -->
+    <g id="face-think">
+      <circle cx="35" cy="35" r="30" fill="#00ffe0" opacity="0.1"/>
+      <circle cx="35" cy="35" r="28" fill="none" stroke="#00ffe0" stroke-width="2"/>
+      <circle cx="26" cy="30" r="4" fill="#00ffe0"/>
+      <circle cx="44" cy="30" r="4" fill="#00ffe0"/>
+      <path d="M24 45 Q35 42 46 45" stroke="#00ffe0" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="52" cy="18" r="3" fill="#00ffe0" opacity="0.6"/>
+      <circle cx="58" cy="12" r="2" fill="#00ffe0" opacity="0.4"/>
+      <circle cx="62" cy="7" r="1.5" fill="#00ffe0" opacity="0.3"/>
+    </g>
+    <!-- COOL -->
+    <g id="face-cool">
+      <circle cx="35" cy="35" r="30" fill="#00ffe0" opacity="0.15"/>
+      <circle cx="35" cy="35" r="28" fill="none" stroke="#00ffe0" stroke-width="2"/>
+      <rect x="19" y="25" width="14" height="7" rx="3" fill="#00ffe0" opacity="0.7"/>
+      <rect x="37" y="25" width="14" height="7" rx="3" fill="#00ffe0" opacity="0.7"/>
+      <path d="M24 42 Q35 52 46 42" stroke="#00ffe0" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>
+
+<script>
+  // CURSOR
+  const dot=document.getElementById('curDot'), ring=document.getElementById('curRing');
+  window.addEventListener('mousemove',e=>{
+    dot.style.left=e.clientX+'px'; dot.style.top=e.clientY+'px';
+    ring.animate({left:e.clientX+'px',top:e.clientY+'px'},{duration:380,fill:'forwards'});
+  });
+
+  // MASCOT BUILDER
+  function mascot(face='normal', side='left') {
+    const faces = {
+      normal:'<circle cx="35" cy="35" r="30" fill="#00ffe0" opacity="0.12"/><circle cx="35" cy="35" r="28" fill="none" stroke="#00ffe0" stroke-width="2"/><circle cx="26" cy="30" r="4" fill="#00ffe0"/><circle cx="44" cy="30" r="4" fill="#00ffe0"/><path d="M24 42 Q35 52 46 42" stroke="#00ffe0" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+      wink:'<circle cx="35" cy="35" r="30" fill="#00ffe0" opacity="0.12"/><circle cx="35" cy="35" r="28" fill="none" stroke="#00ffe0" stroke-width="2"/><circle cx="26" cy="30" r="4" fill="#00ffe0"/><path d="M40 27 Q44 31 48 27" stroke="#00ffe0" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M24 42 Q35 52 46 42" stroke="#00ffe0" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+      happy:'<circle cx="35" cy="35" r="30" fill="#00ffe0" opacity="0.2"/><circle cx="35" cy="35" r="28" fill="none" stroke="#00ffe0" stroke-width="2.5"/><circle cx="26" cy="29" r="5" fill="#00ffe0"/><circle cx="44" cy="29" r="5" fill="#00ffe0"/><circle cx="26" cy="29" r="2" fill="#000"/><circle cx="44" cy="29" r="2" fill="#000"/><path d="M22 40 Q35 56 48 40" stroke="#00ffe0" stroke-width="3" fill="none" stroke-linecap="round"/>',
+      think:'<circle cx="35" cy="35" r="30" fill="#00ffe0" opacity="0.1"/><circle cx="35" cy="35" r="28" fill="none" stroke="#00ffe0" stroke-width="2"/><circle cx="26" cy="30" r="4" fill="#00ffe0"/><circle cx="44" cy="30" r="4" fill="#00ffe0"/><path d="M26 45 Q35 42 44 45" stroke="#00ffe0" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="52" cy="18" r="3" fill="#00ffe0" opacity="0.6"/><circle cx="57" cy="12" r="2" fill="#00ffe0" opacity="0.4"/><circle cx="61" cy="7" r="1.5" fill="#00ffe0" opacity="0.25"/>',
+      cool:'<circle cx="35" cy="35" r="30" fill="#00ffe0" opacity="0.12"/><circle cx="35" cy="35" r="28" fill="none" stroke="#00ffe0" stroke-width="2"/><rect x="19" y="25" width="14" height="7" rx="3.5" fill="#00ffe0" opacity="0.8"/><rect x="37" y="25" width="14" height="7" rx="3.5" fill="#00ffe0" opacity="0.8"/><path d="M24 42 Q35 52 46 42" stroke="#00ffe0" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+      congrats:'<circle cx="35" cy="35" r="30" fill="#00ffe0" opacity="0.25"/><circle cx="35" cy="35" r="28" fill="none" stroke="#00ffe0" stroke-width="3"/><circle cx="26" cy="28" r="5" fill="#00ffe0"/><circle cx="44" cy="28" r="5" fill="#00ffe0"/><circle cx="26" cy="28" r="2" fill="#000"/><circle cx="44" cy="28" r="2" fill="#000"/><path d="M20 40 Q35 58 50 40" stroke="#00ffe0" stroke-width="3.5" fill="none" stroke-linecap="round"/><text x="28" y="20" font-size="10" fill="#00ffe0">✦ ✦</text>'
+    };
+    return `<svg viewBox="0 0 70 70" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 0 12px rgba(0,255,224,0.4))">${faces[face]||faces.normal}</svg>`;
+  }
+
+  // DATA
+  const userName = {{ user[0]|tojson }};
+  const userGoal = {{ user[1]|tojson }};
+  const totalDays = {{ user[2] }};
+  const minutes = {{ user[3] }};
+  const day = {{ day }};
+  const definition = {{ sections.get('DEFINITION','')|tojson }};
+  const explanation = {{ sections.get('EXPLANATION','')|tojson }};
+  const example = {{ sections.get('EXAMPLE','')|tojson }};
+  const practice = {{ sections.get('PRACTICE','')|tojson }};
+  const preview = {{ sections.get('PREVIEW','')|tojson }};
+  const title = {{ sections.get('TITLE', userGoal)|tojson }};
+
+  const chat = document.getElementById('chat');
+  let queue = [], running = false;
+
+  function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+  async function addMsg(html, opts={}) {
+    const { face='normal', side='left', delay=500 } = opts;
+    await sleep(delay);
+
+    // typing
+    if(side==='left') {
+      const tr = document.createElement('div');
+      tr.className='msg-row show';
+      tr.innerHTML=`<div class="mascot-row"><div class="mascot">${mascot(face,side)}</div><div class="typing-bubble"><span></span><span></span><span></span></div></div>`;
+      chat.appendChild(tr);
+      chat.scrollTo({top:chat.scrollHeight,behavior:'smooth'});
+      await sleep(800+Math.random()*300);
+      tr.remove();
+    }
+
+    const row = document.createElement('div');
+    row.className = 'msg-row';
+    if(side==='left') {
+      row.innerHTML=`<div class="mascot-row"><div class="mascot">${mascot(face)}</div><div class="speech">${html}</div></div>`;
+    } else {
+      row.innerHTML=`<div class="mascot-row right"><div class="speech">${html}</div><div style="width:40px;height:40px;border-radius:50%;background:rgba(0,255,224,0.1);border:1.5px solid rgba(0,255,224,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">😎</div></div>`;
+    }
+    chat.appendChild(row);
+    await sleep(50);
+    row.classList.add('show');
+    chat.scrollTo({top:chat.scrollHeight,behavior:'smooth'});
+    refreshCursor();
+  }
+
+  function addChoices(options, cb) {
+    const row = document.createElement('div');
+    row.className = 'msg-row show';
+    const btns = options.map((o,i)=>`<button class="choice" onclick="pick(this,'${o.replace(/'/g,"\\'")}',${i})">${o}</button>`).join('');
+    row.innerHTML=`<div class="choices-wrap">${btns}</div>`;
+    row._cb = cb;
+    chat.appendChild(row);
+    chat.scrollTo({top:chat.scrollHeight,behavior:'smooth'});
+    refreshCursor();
+    return row;
+  }
+
+  window.pick = function(btn, val, idx) {
+    btn.closest('.choices-wrap').querySelectorAll('.choice').forEach(b=>{ b.disabled=true; b.classList.remove('picked'); });
+    btn.classList.add('picked');
+    const cb = btn.closest('.msg-row')._cb;
+    setTimeout(()=>{ if(cb) cb(val, idx); }, 300);
+  };
+
+  function refreshCursor() {
+    document.querySelectorAll('button,a,.choice').forEach(el=>{
+      el.addEventListener('mouseenter',()=>ring.classList.add('hover'));
+      el.addEventListener('mouseleave',()=>ring.classList.remove('hover'));
+    });
+  }
+
+  // LESSON FLOW
+  async function run() {
+
+    // 1. HELLO
+    await addMsg(`<div class="bubble left">Yo <strong>${userName}</strong>! 👋 Day ${day} of ${totalDays} — let's get it.</div>`, {face:'wink'});
+
+    // PROGRESS
+    const pct = Math.round((day/totalDays)*100);
+    await addMsg(`<div class="bubble left"><div class="prog-wrap"><div class="prog-label">Your journey so far 🔥</div><div class="prog-bar"><div class="prog-fill" id="pf" style="width:0%"></div></div></div><div style="font-size:.8rem;color:var(--muted);margin-top:8px">${pct}% through the course</div></div>`, {face:'happy', delay:300});
+    setTimeout(()=>{ const p=document.getElementById('pf'); if(p) p.style.width=pct+'%'; },400);
+
+    await addMsg(`<div class="bubble left">Today's topic: <strong style="color:var(--aqua)">${title}</strong>. You have <strong>${minutes} mins</strong>. Let's keep it sharp 🎯</div>`, {face:'cool', delay:400});
+
+    // 2. DEFINITION
+    await addMsg(`<div class="bubble left">First — what even IS this? 🤔</div>`, {face:'think', delay:500});
+    await addMsg(`<div class="bubble left highlight">${definition}</div>`, {face:'normal', delay:300});
+
+    addChoices(['Got it! ✅', 'Hmm still confused 😅'], async (val, idx) => {
+      if(idx===0) {
+        await addMsg(`<div class="bubble right">${val}</div>`,{side:'right',delay:200});
+        await addMsg(`<div class="bubble left">Let's go!! 🔥 You're already ahead.</div>`,{face:'happy',delay:300});
+      } else {
+        await addMsg(`<div class="bubble right">${val}</div>`,{side:'right',delay:200});
+        await addMsg(`<div class="bubble left">No stress! Think of <strong>${userGoal}</strong> like a tool — invented to make something hard, easy. The definition just makes that official. Makes sense now? 😄</div>`,{face:'think',delay:300});
+      }
+      await step2();
+    });
+  }
+
+  async function step2() {
+    // VISUAL
+    await addMsg(`<div class="bubble left">Here's the big picture 👇</div>`, {face:'normal', delay:400});
+    await addMsg(`<div class="vis-strip"><div class="vis-item"><div class="vis-ico">🎯</div><div class="vis-lbl">What</div><div class="vis-txt">The core idea</div></div><div class="vis-item"><div class="vis-ico">⚙️</div><div class="vis-lbl">How</div><div class="vis-txt">The mechanism</div></div><div class="vis-item"><div class="vis-ico">💡</div><div class="vis-lbl">Why</div><div class="vis-txt">Why it exists</div></div><div class="vis-item"><div class="vis-ico">🚀</div><div class="vis-lbl">Result</div><div class="vis-txt">What you get</div></div></div>`, {face:'normal', delay:200});
+
+    // EXPLANATION
+    await addMsg(`<div class="bubble left">The deeper explanation — 30 seconds, I promise it's worth it 👇</div>`, {face:'wink', delay:400});
+    await addMsg(`<div class="bubble left highlight">${explanation}</div>`, {face:'normal', delay:300});
+
+    // EXAMPLE
+    await addMsg(`<div class="bubble left">OK enough theory — real example time 🔍</div>`, {face:'cool', delay:500});
+    await addMsg(`<div class="bubble left">${example}</div>`, {face:'normal', delay:300});
+
+    addChoices(['This clicked 🧠', 'Show me differently 🔄'], async (val, idx) => {
+      await addMsg(`<div class="bubble right">${val}</div>`, {side:'right', delay:200});
+      if(idx===1) {
+        await addMsg(`<div class="bubble left">Fair! Flip it around — what would break if <strong>${userGoal}</strong> didn't exist? Everything depending on it would collapse. That's how you know it matters 💡</div>`, {face:'think', delay:300});
+      } else {
+        await addMsg(`<div class="bubble left">You're getting it faster than most people 💪 Seriously.</div>`, {face:'happy', delay:300});
+      }
+      await step3();
+    });
+  }
+
+  async function step3() {
+    // PRACTICE
+    await addMsg(`<div class="bubble left">Now YOU do something. No more reading 😄</div>`, {face:'wink', delay:400});
+    await addMsg(`<div class="bubble left highlight"><strong>⚡ Your task:</strong><br><br>${practice}</div>`, {face:'normal', delay:300});
+    await addMsg(`<div class="bubble big left"><span class="big-num">${minutes}</span><span class="big-sub">minutes — starting NOW ⏱️</span></div>`, {face:'cool', delay:400});
+
+    addChoices(['Done it! ✅', 'I\'ll do it later 😅'], async (val, idx) => {
+      await addMsg(`<div class="bubble right">${val}</div>`, {side:'right', delay:200});
+      if(idx===0) {
+        await addMsg(`<div class="bubble left">YESSSS! That's it. That's the whole game. 🔥 You just did what 90% of people never do.</div>`, {face:'congrats', delay:300});
+      } else {
+        await addMsg(`<div class="bubble left">Haha I see you 😂 But real talk — do it before bed. The practice is where the actual learning happens.</div>`, {face:'wink', delay:300});
+      }
+      await wrapUp();
+    });
+  }
+
+  async function wrapUp() {
+    await addMsg(`<div class="bubble left">Your Day ${day} takeaway 👇</div>`, {face:'normal', delay:500});
+    await addMsg(`<div class="bubble left highlight" style="font-size:1.05rem;font-style:italic;color:var(--aqua)">"${preview}"</div>`, {face:'happy', delay:300});
+
+    if(day < totalDays) {
+      await addMsg(`<div class="bubble left">Day ${day+1} drops tomorrow. Same time. Don't break the streak 🔥</div>`, {face:'cool', delay:400});
+    } else {
+      await addMsg(`<div class="bubble left">That's the FULL course done!! 🎉 You actually finished. That's rare. Be proud of yourself.</div>`, {face:'congrats', delay:400});
+    }
+
+    document.getElementById('fhint').textContent = 'Lesson complete! 🎉';
+    document.getElementById('fBtn').classList.add('show');
+  }
+
+  run();
+</script>
+</body>
+</html>
